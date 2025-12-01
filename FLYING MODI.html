@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Flying Modi Game</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: skyblue;
+        }
+        canvas {
+            display: block;
+            margin: auto;
+            background: #70c5ce;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+
+<script>
+// Load hero image (Flying)
+const heroImg = new Image();
+heroImg.src = "Flying.png";   // <-- use THIS exact name or adjust path
+
+// Canvas setup
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Hero size (keep these consistent for drawing and collision)
+const HERO_W = 50;
+const HERO_H = 50;
+
+// Game variables
+let heroX = 70;
+let heroY = 200;
+let velocity = 0;
+let gravity = 0.4;
+let jumpPower = -8;
+
+let pipes = [];
+let frame = 0;
+let score = 0;
+let gameOver = false;
+
+// Jump handler (restrict to Space/ArrowUp when keyboard)
+function handleJump(e) {
+    if (e && e.type === 'keydown') {
+        if (!(e.code === 'Space' || e.code === 'ArrowUp')) return;
+        e.preventDefault();
+    }
+    velocity = jumpPower;
+}
+
+// Create pipes
+function createPipes() {
+    let gap = 150;
+    let topHeight = Math.floor(Math.random() * 250) + 50;
+
+    pipes.push({
+        x: canvas.width,
+        top: topHeight,
+        bottom: topHeight + gap,
+        passed: false
+    });
+}
+
+// Draw pipes
+function drawPipes() {
+    ctx.fillStyle = "green";
+    pipes.forEach(pipe => {
+        ctx.fillRect(pipe.x, 0, 50, pipe.top);
+        ctx.fillRect(pipe.x, pipe.bottom, 50, canvas.height - pipe.bottom);
+    });
+}
+
+// Update pipes & collision
+function updatePipes() {
+    pipes.forEach(pipe => {
+        pipe.x -= 2;
+
+        if (pipe.x + 50 < heroX && !pipe.passed) {
+            score++;
+            pipe.passed = true;
+        }
+
+        // Collision detection (use consistent hero size)
+        if (
+            heroX < pipe.x + 50 &&
+            heroX + HERO_W > pipe.x &&
+            (heroY < pipe.top || heroY + HERO_H > pipe.bottom)
+        ) {
+            gameOver = true;
+        }
+    });
+
+    pipes = pipes.filter(pipe => pipe.x > -50);
+}
+
+// Draw hero
+function drawHero() {
+    // If image not yet loaded, draw a placeholder box
+    if (heroImg.complete && heroImg.naturalWidth !== 0) {
+        ctx.drawImage(heroImg, heroX, heroY, HERO_W, HERO_H);
+    } else {
+        ctx.fillStyle = 'red';
+        ctx.fillRect(heroX, heroY, HERO_W, HERO_H);
+    }
+}
+
+// Show score
+function drawScore() {
+    ctx.fillStyle = "white";
+    ctx.font = "30px Arial";
+    ctx.fillText("Score: " + score, 10, 40);
+}
+
+// Game loop
+function gameLoop() {
+    if (gameOver) {
+        ctx.fillStyle = "black";
+        ctx.font = "40px Arial";
+        ctx.fillText("Game Over", 100, 300);
+        return;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Gravity
+    velocity += gravity;
+    heroY += velocity;
+
+    // Top/bottom bounds (use hero height)
+    if (heroY < 0) {
+        heroY = 0;
+        velocity = 0;
+    }
+    if (heroY > canvas.height - HERO_H) {
+        heroY = canvas.height - HERO_H;
+        gameOver = true;
+    }
+
+    drawHero();
+
+    if (frame % 120 === 0) createPipes();
+
+    drawPipes();
+    updatePipes();
+    drawScore();
+
+    frame++;
+    requestAnimationFrame(gameLoop);
+}
+
+// Controls: restrict keyboard to space/arrow up and allow click/tap
+document.addEventListener("keydown", handleJump);
+document.addEventListener("click", handleJump);
+
+// Start the game once the image loads (or start anyway if load fails)
+heroImg.onload = function() {
+    requestAnimationFrame(gameLoop);
+};
+heroImg.onerror = function() {
+    console.warn('Hero image failed to load, starting with placeholder.');
+    requestAnimationFrame(gameLoop);
+};
+</script>
+
+</body>
+</html>
